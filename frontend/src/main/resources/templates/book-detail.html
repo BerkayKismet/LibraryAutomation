@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kitap Detayı - Kütüphane Yönetim Sistemi</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="logo">Kütüphane Yönetim Sistemi</div>
+            <div class="nav-links">
+                <a href="/dashboard">Panel</a>
+                <a href="/books">Kitaplar</a>
+                <a href="/loans">Ödünçlerim</a>
+                <a href="/profile">Profil</a>
+                <a href="/logout">Çıkış Yap</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <div id="bookDetails">
+                <h2 id="bookTitle"></h2>
+                <div class="book-info">
+                    <p><strong>Yazar:</strong> <span id="bookAuthor"></span></p>
+                    <p><strong>ISBN:</strong> <span id="bookIsbn"></span></p>
+                    <p><strong>Yayın Tarihi:</strong> <span id="bookPublicationDate"></span></p>
+                    <p><strong>Stok:</strong> <span id="bookStock"></span></p>
+                    <p><strong>Durum:</strong> <span id="bookStatus"></span></p>
+                </div>
+                <div class="book-description">
+                    <h3>Açıklama</h3>
+                    <p id="bookDescription"></p>
+                </div>
+                <div class="book-actions">
+                    <button id="borrowButton" class="btn btn-primary">Ödünç Al</button>
+                    <button id="returnButton" class="btn btn-secondary" style="display: none;">İade Et</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3>Benzer Kitaplar</h3>
+            <div id="similarBooks" class="book-grid">
+                <!-- JavaScript ile doldurulacak -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login';
+                return;
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const bookId = urlParams.get('id');
+
+            if (!bookId) {
+                window.location.href = '/books';
+                return;
+            }
+
+            try {
+                // Kitap detaylarını getir
+                const response = await fetch(`${API_BASE_URL}/books/${bookId}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.ok) {
+                    const book = await response.json();
+                    document.getElementById('bookTitle').textContent = book.title;
+                    document.getElementById('bookAuthor').textContent = book.author;
+                    document.getElementById('bookIsbn').textContent = book.isbn;
+                    document.getElementById('bookPublicationDate').textContent = book.publicationDate;
+                    document.getElementById('bookStock').textContent = book.stock;
+                    document.getElementById('bookStatus').textContent = book.status;
+                    document.getElementById('bookDescription').textContent = book.description || 'Açıklama bulunmuyor';
+
+                    // Ödünç alma/iade butonlarını kontrol et
+                    const borrowButton = document.getElementById('borrowButton');
+                    const returnButton = document.getElementById('returnButton');
+
+                    if (book.status === 'AVAILABLE') {
+                        borrowButton.style.display = 'block';
+                        returnButton.style.display = 'none';
+                    } else {
+                        borrowButton.style.display = 'none';
+                        returnButton.style.display = 'block';
+                    }
+
+                    // Benzer kitapları getir
+                    const similarResponse = await fetch(`${API_BASE_URL}/books/similar/${bookId}`, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`
+                        }
+                    });
+
+                    if (similarResponse.ok) {
+                        const similarBooks = await similarResponse.json();
+                        displaySimilarBooks(similarBooks);
+                    }
+                } else {
+                    window.location.href = '/books';
+                }
+            } catch (error) {
+                showError('Kitap detayları yüklenirken bir hata oluştu');
+            }
+        });
+
+        function displaySimilarBooks(books) {
+            const container = document.getElementById('similarBooks');
+            container.innerHTML = '';
+
+            books.forEach(book => {
+                const bookCard = document.createElement('div');
+                bookCard.className = 'book-card';
+                bookCard.innerHTML = `
+                    <h4>${book.title}</h4>
+                    <p>${book.author}</p>
+                    <a href="/book-detail?id=${book.id}" class="btn btn-primary">Detaylar</a>
+                `;
+                container.appendChild(bookCard);
+            });
+        }
+    </script>
+</body>
+</html> 

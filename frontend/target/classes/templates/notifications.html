@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bildirimler - Kütüphane Yönetim Sistemi</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <header class="header">
+        <nav class="navbar">
+            <div class="logo">Kütüphane Yönetim Sistemi</div>
+            <div class="nav-links">
+                <a href="/dashboard">Panel</a>
+                <a href="/books">Kitaplar</a>
+                <a href="/loans">Ödünçlerim</a>
+                <a href="/notifications">Bildirimler</a>
+                <a href="/profile">Profil</a>
+                <a href="/logout">Çıkış Yap</a>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <div class="filters">
+                <select id="typeFilter" class="form-control">
+                    <option value="ALL">Tüm Bildirimler</option>
+                    <option value="KITAP_IADE">Kitap İade</option>
+                    <option value="KITAP_REZERVASYON">Kitap Rezervasyon</option>
+                    <option value="ODUNC_ALMA">Ödünç Alma</option>
+                </select>
+                <select id="statusFilter" class="form-control">
+                    <option value="ALL">Tüm Durumlar</option>
+                    <option value="UNREAD">Okunmamış</option>
+                    <option value="READ">Okunmuş</option>
+                </select>
+                <button id="markAllRead" class="btn btn-primary">Tümünü Okundu İşaretle</button>
+            </div>
+
+            <div id="notificationList">
+                <!-- JavaScript ile doldurulacak -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', async () => {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login';
+                return;
+            }
+
+            // Bildirimleri yükle
+            await loadNotifications();
+
+            // Filtre değişikliklerini dinle
+            document.getElementById('typeFilter').addEventListener('change', loadNotifications);
+            document.getElementById('statusFilter').addEventListener('change', loadNotifications);
+
+            // Tümünü okundu işaretle butonunu dinle
+            document.getElementById('markAllRead').addEventListener('click', markAllAsRead);
+        });
+
+        async function loadNotifications() {
+            const type = document.getElementById('typeFilter').value;
+            const status = document.getElementById('statusFilter').value;
+            const token = localStorage.getItem('token');
+
+            try {
+                let url = `${API_BASE_URL}/notifications/user/current`;
+                if (type !== 'ALL' || status !== 'ALL') {
+                    url += '?';
+                    if (type !== 'ALL') url += `type=${type}&`;
+                    if (status !== 'ALL') url += `status=${status}`;
+                }
+
+                const response = await fetch(url, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.ok) {
+                    const notifications = await response.json();
+                    displayNotifications(notifications);
+                } else {
+                    showError('Bildirimler yüklenirken bir hata oluştu');
+                }
+            } catch (error) {
+                showError('Bildirimler yüklenirken bir hata oluştu');
+            }
+        }
+
+        function displayNotifications(notifications) {
+            const container = document.getElementById('notificationList');
+            container.innerHTML = '';
+
+            if (notifications.length === 0) {
+                container.innerHTML = '<p style="text-align: center;">Bildirim bulunmamaktadır.</p>';
+                return;
+            }
+
+            notifications.forEach(notification => {
+                const notificationElement = document.createElement('div');
+                notificationElement.className = `notification-item ${notification.isRead ? 'read' : 'unread'}`;
+                notificationElement.innerHTML = `
+                    <div class="notification-content">
+                        <h3>${getNotificationTypeText(notification.type)}</h3>
+                        <p>${notification.message}</p>
+                        <small>${new Date(notification.createdAt).toLocaleString()}</small>
+                    </div>
+                    ${!notification.isRead ? 
+                        `<button onclick="markAsRead(${notification.id})" class="btn btn-primary">Okundu İşaretle</button>` : 
+                        ''}
+                `;
+                container.appendChild(notificationElement);
+            });
+        }
+
+        function getNotificationTypeText(type) {
+            const types = {
+                'KITAP_IADE': 'Kitap İade Bildirimi',
+                'KITAP_REZERVASYON': 'Kitap Rezervasyon Bildirimi',
+                'ODUNC_ALMA': 'Ödünç Alma Bildirimi'
+            };
+            return types[type] || type;
+        }
+
+        async function markAsRead(notificationId) {
+            const token = localStorage.getItem('token');
+            try {
+                const response = await fetch(`${API_BASE_URL}/notifications/${notificationId}/read`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.ok) {
+                    await loadNotifications();
+                } else {
+                    showError('Bildirim okundu olarak işaretlenirken bir hata oluştu');
+                }
+            } catch (error) {
+                showError('Bildirim okundu olarak işaretlenirken bir hata oluştu');
+            }
+        }
+
+        async function markAllAsRead() {
+            const token = localStorage.getItem('token');
+            try {
+                const response = await fetch(`${API_BASE_URL}/notifications/user/current/read-all`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (response.ok) {
+                    await loadNotifications();
+                    showSuccess('Tüm bildirimler okundu olarak işaretlendi');
+                } else {
+                    showError('Bildirimler okundu olarak işaretlenirken bir hata oluştu');
+                }
+            } catch (error) {
+                showError('Bildirimler okundu olarak işaretlenirken bir hata oluştu');
+            }
+        }
+    </script>
+</body>
+</html> 

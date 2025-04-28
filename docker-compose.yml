@@ -1,0 +1,149 @@
+version: '3.8'
+
+services:
+  postgres-user:
+    image: postgres:latest
+    environment:
+      POSTGRES_USER: library_user
+      POSTGRES_PASSWORD: library123
+      POSTGRES_DB: user_db
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_user_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U library_user -d user_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-book:
+    image: postgres:latest
+    environment:
+      POSTGRES_USER: library_book
+      POSTGRES_PASSWORD: library123
+      POSTGRES_DB: book_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_book_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U library_book -d book_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  postgres-loan:
+    image: postgres:latest
+    environment:
+      POSTGRES_USER: library_loan
+      POSTGRES_PASSWORD: library123
+      POSTGRES_DB: loan_db
+    ports:
+      - "5435:5432"
+    volumes:
+      - postgres_loan_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U library_loan -d loan_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      user-service:
+        condition: service_healthy
+      book-service:
+        condition: service_healthy
+      loan-service:
+        condition: service_healthy
+      notification-service:
+        condition: service_healthy
+
+  user-service:
+    build: ./user-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres-user:
+        condition: service_healthy
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-user:5432/user_db
+      - SPRING_DATASOURCE_USERNAME=library_user
+      - SPRING_DATASOURCE_PASSWORD=library123
+      - SPRING_PROFILES_ACTIVE=docker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  book-service:
+    build: ./book-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres-book:
+        condition: service_healthy
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-book:5432/book_db
+      - SPRING_DATASOURCE_USERNAME=library_book
+      - SPRING_DATASOURCE_PASSWORD=library123
+      - SPRING_PROFILES_ACTIVE=docker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  loan-service:
+    build: ./loan-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      postgres-loan:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      book-service:
+        condition: service_healthy
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres-loan:5432/loan_db
+      - SPRING_DATASOURCE_USERNAME=library_loan
+      - SPRING_DATASOURCE_PASSWORD=library123
+      - SPRING_PROFILES_ACTIVE=docker
+      - USER_SERVICE_URL=http://user-service:8081
+      - BOOK_SERVICE_URL=http://book-service:8082
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  notification-service:
+    build: ./notification-service
+    ports:
+      - "8084:8084"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "80:80"
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
+volumes:
+  postgres_user_data:
+  postgres_book_data:
+  postgres_loan_data: 
