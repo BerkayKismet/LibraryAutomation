@@ -16,4 +16,5 @@ public interface LoanRepository extends JpaRepository<Loan, Long> {
     List<Loan> findByStatusAndDueDateBefore(LoanStatus status, LocalDate date);
     List<Loan> findByDueDateBeforeAndStatus(LocalDate date, LoanStatus status);
     List<Loan> findByUserIdAndStatus(Long userId, LoanStatus status);
+    long countByUserIdAndStatus(Long userId, LoanStatus status);
 } 

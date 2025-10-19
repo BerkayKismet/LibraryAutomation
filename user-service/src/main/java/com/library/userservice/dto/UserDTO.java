@@ -1,12 +1,12 @@
 package com.library.userservice.dto;
 
 import com.library.userservice.entity.UserRole;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
 
 @Data
 @Builder
@@ -14,20 +14,13 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class UserDTO {
     private Long id;
-    
-    @NotBlank(message = "İsim boş olamaz")
-    private String firstName;
-    
-    @NotBlank(message = "Soyisim alanı boş olamaz")
-    private String lastName;
-    
-    @NotBlank(message = "E-posta boş olamaz")
-    @Email(message = "Geçerli bir e-posta adresi giriniz")
     private String email;
-    
-    @NotBlank(message = "Şifre boş olamaz")
     private String password;
-    
+    private String firstName;
+    private String lastName;
     private UserRole role;
-    private boolean active;
+    private Boolean enabled;
+    private Boolean accountNonLocked;
+    private LocalDateTime createdAt;
+    private LocalDateTime lastLoginAt;
 } 

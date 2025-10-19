@@ -4,6 +4,6 @@ public enum BookStatus {
     AVAILABLE,
     BORROWED,
     RESERVED,
-    LOST,
-    DAMAGED
-} 
+    MAINTENANCE,
+    LOST
+}

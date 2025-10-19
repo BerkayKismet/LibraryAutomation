@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Paneli - Kütüphane Yönetim Sistemi</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Kütüphane Yönetim Sistemi - Admin Paneli</h1>
+            <nav>
+                <button onclick="location.href='books.html'">Kitaplar</button>
+                <button onclick="location.href='loans.html'">Ödünçler</button>
+                <button onclick="location.href='notifications.html'">Bildirimler</button>
+                <button onclick="logout()">Çıkış Yap</button>
+            </nav>
+        </header>
+
+        <main>
+            <div class="admin-tabs">
+                <button class="tab-button active" onclick="showTab('stats')">İstatistikler</button>
+                <button class="tab-button" onclick="showTab('users')">Kullanıcı Yönetimi</button>
+            </div>
+
+            <!-- İstatistikler Sekmesi -->
+            <div id="stats-tab" class="tab-content active">
+                <h2>Sistem İstatistikleri</h2>
+                <div id="statsContainer" class="stats-container">
+                    <!-- İstatistikler buraya yüklenecek -->
+                </div>
+            </div>
+
+            <!-- Kullanıcı Yönetimi Sekmesi -->
+            <div id="users-tab" class="tab-content">
+                <h2>Kullanıcı Yönetimi</h2>
+                
+                <div class="user-filters">
+                    <button onclick="loadAllUsers()">Tüm Kullanıcılar</button>
+                    <button onclick="loadUsersByRole('USER')">Kullanıcılar</button>
+                    <button onclick="loadUsersByRole('ADMIN')">Adminler</button>
+                    <button onclick="loadUsersByStatus(true)">Aktif Kullanıcılar</button>
+                    <button onclick="loadUsersByStatus(false)">Pasif Kullanıcılar</button>
+                </div>
+
+                <div id="usersContainer" class="users-container">
+                    <!-- Kullanıcılar buraya yüklenecek -->
+                </div>
+            </div>
+        </main>
+    </div>
+    <script src="js/admin.js"></script>
+    <script src="js/auth.js"></script>
+</body>
+</html>

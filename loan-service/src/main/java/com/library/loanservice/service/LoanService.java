@@ -13,6 +13,6 @@ public interface LoanService {
     List<LoanDTO> getLoansByBookId(Long bookId);
     List<LoanDTO> getLoansByStatus(LoanStatus status);
     List<LoanDTO> getOverdueLoans();
-    LoanDTO returnBook(Long id);
+    LoanDTO returnBook(Long loanId);
     LoanDTO updateLoanStatus(Long id, LoanStatus status);
 } 

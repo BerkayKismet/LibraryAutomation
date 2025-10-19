@@ -1,18 +1,23 @@
 package com.library.bookservice.service;
 
 import com.library.bookservice.dto.BookDTO;
-import com.library.bookservice.entity.BookStatus;
-
 import java.util.List;
 
 public interface BookService {
     BookDTO createBook(BookDTO bookDTO);
-    BookDTO getBookById(Long id);
-    BookDTO getBookByIsbn(String isbn);
-    List<BookDTO> getAllBooks();
-    List<BookDTO> searchBooks(String keyword);
     BookDTO updateBook(Long id, BookDTO bookDTO);
-    void deleteBook(Long id);
-    BookDTO updateBookStatus(Long id, BookStatus status);
-    BookDTO updateStock(Long id, int stock);
+    List<BookDTO> getAllBooks();
+    BookDTO getBookById(Long id);
+    List<BookDTO> searchBooks(String keyword);
+    List<BookDTO> searchBooksByTitle(String title);
+    List<BookDTO> searchBooksByAuthor(String author);
+    List<BookDTO> searchBooksWithFilters(String title, String author, String category, 
+                                         String publisher, Integer publicationYear, String isbn);
+    List<BookDTO> getPopularBooks();
+    List<BookDTO> getBooksByCategory(String category);
+    BookDTO updateBookRating(Long bookId, Double rating);
+    void decreaseBookStock(Long bookId);
+    void increaseBookStock(Long bookId);
+    boolean isBookAvailable(Long bookId);
+    List<String> getAllCategories();
 } 
